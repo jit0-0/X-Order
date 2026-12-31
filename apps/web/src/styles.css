@@ -40,3 +40,48 @@
 .purchase-order-footer{padding-top:12px}.purchase-order-footer>b{font-size:12px;color:#d8f36a}
 .inventory-empty{padding:24px;text-align:center;color:#9eacbd;font-size:11px}
 @media(max-width:760px){.inventory-panel{padding:15px}.inventory-form-grid{grid-template-columns:1fr}.inventory-actions{align-items:stretch;flex-direction:column}.inventory-actions>*{width:100%}.purchase-order-line{align-items:flex-start;flex-direction:column}.purchase-order-line input{max-width:none}.inventory-heading{align-items:flex-start}}
+
+.pos-shell{margin:28px 0;padding:22px;border:1px solid #ffffff1c;border-radius:15px;background:#0e1b29}
+.pos-heading,.pos-cart-title,.pos-orders-heading,.pos-order-top,.pos-order-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pos-heading h2{display:flex;align-items:center;gap:9px;margin:7px 0;font:700 19px Manrope}
+.pos-heading p{margin:0;color:#9eacbd;font-size:11px}
+.pos-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.85fr);gap:14px;margin-top:18px;align-items:start}
+.pos-menu-panel,.pos-cart-panel{min-width:0;padding:15px;border:1px solid #ffffff17;border-radius:12px;background:#142131}
+.pos-search{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #ffffff1c;border-radius:8px;background:#0d1927;color:#a9b7c6}
+.pos-search input{width:100%;border:0;outline:0;background:transparent;color:#edf3f8;font-size:12px}
+.pos-categories{display:flex;gap:7px;overflow:auto;padding:12px 0}
+.pos-categories button{flex:none;padding:7px 11px;border:1px solid #ffffff1c;border-radius:20px;background:#0e1b29;color:#aab9c8;font-size:10px}
+.pos-categories button.active{border-color:#b6d95c;background:#263b25;color:#e4f5b0}
+.pos-item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px}
+.pos-item-tile{display:flex;min-height:116px;flex-direction:column;align-items:flex-start;gap:7px;padding:12px;border:1px solid #ffffff17;border-radius:9px;background:#0e1b29;color:#edf3f8;text-align:left}
+.pos-item-tile>span{color:#9eacbd;font-size:9px}.pos-item-tile>b{font-size:12px}.pos-item-tile>strong{margin-top:auto;color:#d8f36a;font-size:12px}.pos-item-tile>small{display:flex;align-items:center;gap:4px;color:#aebdca;font-size:9px}
+.pos-cart-title h3,.pos-orders-heading h3{display:flex;align-items:center;gap:8px;margin:0;font-size:13px}.pos-cart-title>span,.pos-orders-heading>span{color:#9eacbd;font-size:10px}
+.pos-order-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.pos-order-options label,.pos-payment-modal label{display:grid;gap:5px;color:#aebdca;font-size:10px}
+.pos-order-options select,.pos-customer-fields input,.pos-note input,.pos-payment-modal input,.pos-payment-modal select,.pos-settings input{width:100%;min-width:0;padding:9px;border:1px solid #ffffff1e;border-radius:7px;background:#0d1927;color:#edf3f8;font-size:11px}
+.pos-customer-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.pos-cart-lines{max-height:280px;overflow:auto;margin:12px 0;border-top:1px solid #ffffff15}
+.pos-cart-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #ffffff12}
+.pos-cart-line>div:first-child{min-width:0}.pos-cart-line b{font-size:11px}.pos-cart-line small{display:block;margin-top:4px;color:#9eacbd;font-size:9px}.pos-cart-line>strong{white-space:nowrap;font-size:10px}
+.pos-qty{display:flex;align-items:center;gap:7px}.pos-qty button{display:grid;place-items:center;width:24px;height:24px;border:1px solid #ffffff24;border-radius:6px;background:#1d3041;color:#eaf0f5}
+.pos-empty{padding:23px;text-align:center;color:#9eacbd;font-size:11px}
+.pos-note{display:grid;gap:5px;margin:9px 0;color:#aebdca;font-size:10px}
+.pos-totals{margin-top:12px;padding-top:10px;border-top:1px solid #ffffff1c}
+.pos-totals>div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;color:#aebdca;font-size:10px}
+.pos-totals b{color:#edf3f8;font-variant-numeric:tabular-nums}
+.pos-totals .pos-grand-total{margin-top:5px;padding-top:10px;border-top:1px solid #ffffff1c;color:#edf3f8;font-size:13px}
+.pos-totals .pos-grand-total b{color:#d8f36a;font-size:16px}
+.pos-create-button{width:100%;justify-content:center;margin-top:12px}
+.pos-settings{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0;padding:13px;border:1px solid #ffffff18;border-radius:10px;background:#142131}
+.pos-settings>div{display:grid;flex:1;min-width:170px;gap:4px}.pos-settings b{font-size:11px}.pos-settings small{color:#9eacbd;font-size:9px}
+.pos-settings label{display:grid;gap:5px;color:#aebdca;font-size:10px}.pos-settings input{width:115px}
+.pos-orders-heading{margin:24px 0 10px}
+.pos-order-card{margin:9px 0;padding:13px;border:1px solid #ffffff19;border-radius:9px;background:#142131}
+.pos-order-top>div,.pos-order-bottom>div{display:grid;gap:5px}.pos-order-top b{font-size:11px}.pos-order-top small,.pos-order-bottom small{color:#9eacbd;font-size:9px}
+.pos-order-bottom{margin-top:12px;padding-top:10px;border-top:1px solid #ffffff12}.pos-order-bottom strong{font-size:12px;color:#d8f36a}
+.pos-modal-backdrop{position:fixed;z-index:50;inset:0;display:grid;place-items:center;padding:18px;background:#020812c9}
+.pos-payment-modal{display:grid;gap:12px;width:min(100%,420px);padding:20px;border:1px solid #ffffff28;border-radius:13px;background:#142131;box-shadow:0 20px 80px #0009}
+.pos-payment-modal label{font-size:11px}.pos-payment-modal>p{margin:0;color:#aebdca;font-size:11px}.pos-payment-modal .fine-print{line-height:1.5}
+@media(max-width:900px){.pos-layout{grid-template-columns:1fr}.pos-cart-panel{order:-1}}
+@media(max-width:600px){.pos-shell{padding:14px}.pos-customer-fields,.pos-order-options{grid-template-columns:1fr}.pos-cart-line{grid-template-columns:minmax(0,1fr) auto}.pos-cart-line>strong{grid-column:2}.pos-settings{align-items:stretch;flex-direction:column}.pos-settings input{width:100%}}
+@media print{.pos-heading,.pos-menu-panel,.pos-settings,.pos-orders-heading,.pos-order-list,.pos-payment-modal,.pos-modal-backdrop{display:none!important}.pos-shell{border:0;background:white;color:black}.pos-cart-panel{background:white;color:black}}
