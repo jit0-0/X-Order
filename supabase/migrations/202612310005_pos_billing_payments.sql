@@ -61,8 +61,10 @@ begin
  new.table_no:=left(coalesce(new.table_no,''),32);new.note:=left(coalesce(new.note,''),300);
  new.customer_name:=left(btrim(coalesce(new.customer_name,'')),80);new.customer_phone:=left(btrim(coalesce(new.customer_phone,'')),32);
  if new.lines is null or jsonb_typeof(new.lines)<>'array' or jsonb_array_length(new.lines) not between 1 and 30 then raise exception 'Invalid order lines';end if;
- select count(*) into recent_count from public.orders o where o.restaurant_id=new.restaurant_id and o.table_no=new.table_no and o.created_at>now()-interval '1 minute';
- if recent_count>=8 then raise exception 'Too many orders, please wait a moment';end if;
+ if not staff_pos then
+   select count(*) into recent_count from public.orders o where o.restaurant_id=new.restaurant_id and o.table_no=new.table_no and o.created_at>now()-interval '1 minute';
+   if recent_count>=8 then raise exception 'Too many orders, please wait a moment';end if;
+ end if;
  for line in select value from jsonb_array_elements(new.lines) loop
    qty:=coalesce((line->>'q')::integer,0);
    if qty<1 or qty>20 then raise exception 'Invalid item quantity';end if;
