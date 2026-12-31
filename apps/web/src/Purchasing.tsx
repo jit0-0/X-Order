@@ -44,30 +44,29 @@ export default function Purchasing({ restaurantId, currencyCode }: { restaurantI
     if (!supabase) return;
     const valid = draftLines.filter(line => line.ingredient_id && Number(line.quantity) > 0 && Number(line.unit_cost) >= 0);
     if (!valid.length) { setNotice("Add at least one valid ingredient line."); return; }
+    if (valid.length !== draftLines.length) { setNotice("Complete or remove every purchase-order line."); return; }
+    if (new Set(valid.map(line => line.ingredient_id)).size !== valid.length) { setNotice("Use one line per ingredient."); return; }
     setBusy(true); setNotice("");
-    const number = "PO-" + new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
-    const subtotal = valid.reduce((sum, line) => sum + Number(line.quantity) * Number(line.unit_cost), 0);
-    const { data: po, error: poError } = await supabase.from("purchase_orders").insert({
-      restaurant_id: restaurantId, supplier_id: supplierId || null, order_number: number,
-      expected_at: expectedAt || null, notes: notes.trim(), subtotal, created_by: (await supabase.auth.getUser()).data.user?.id
-    }).select("id").single();
-    if (poError || !po) { setNotice(poError?.message ?? "Could not create purchase order."); setBusy(false); return; }
-    const { error: lineError } = await supabase.from("purchase_order_lines").insert(valid.map(line => ({
-      purchase_order_id: po.id, ingredient_id: line.ingredient_id,
-      quantity_ordered: Number(line.quantity), unit_cost: Number(line.unit_cost)
-    })));
-    if (lineError) {
-      await supabase.from("purchase_orders").delete().eq("id", po.id);
-      setNotice(lineError.message); setBusy(false); return;
+    const { data, error } = await supabase.rpc("create_purchase_order", {
+      p_restaurant_id: restaurantId,
+      p_supplier_id: supplierId || null,
+      p_expected_at: expectedAt || null,
+      p_notes: notes.trim(),
+      p_lines: valid.map(line => ({ ingredient_id: line.ingredient_id, quantity: Number(line.quantity), unit_cost: Number(line.unit_cost) }))
+    });
+    if (error) setNotice(error.message);
+    else {
+      setNotice("Draft " + (data?.order_number ?? "purchase order") + " created. Review it, then mark it as sent.");
+      setDraftLines([{ ingredient_id: "", quantity: "", unit_cost: "" }]);
+      setNotes(""); setExpectedAt(""); setSupplierId("");
+      await load();
     }
-    setNotice("Draft purchase order created. Review it, then mark it as sent.");
-    setDraftLines([{ ingredient_id: "", quantity: "", unit_cost: "" }]); setNotes(""); setExpectedAt(""); setSupplierId("");
-    await load(); setBusy(false);
+    setBusy(false);
   }
   async function markSent(id: string) {
     if (!supabase) return;
     setBusy(true); setNotice("");
-    const { error } = await supabase.from("purchase_orders").update({ status: "sent", updated_at: new Date().toISOString() }).eq("id", id).eq("status", "draft");
+    const { error } = await supabase.rpc("mark_purchase_order_sent", { p_purchase_order_id: id });
     setNotice(error ? error.message : "Purchase order marked as sent.");
     await load(); setBusy(false);
   }
@@ -76,7 +75,11 @@ export default function Purchasing({ restaurantId, currencyCode }: { restaurantI
     const lines = order.purchase_order_lines.map(line => ({ line_id: line.id, quantity: Number(receipts[line.id] || 0) })).filter(line => line.quantity > 0);
     if (!lines.length) { setNotice("Enter a received quantity for at least one line."); return; }
     setBusy(true); setNotice("");
-    const { data, error } = await supabase.rpc("receive_purchase_order", { p_purchase_order_id: order.id, p_receipts: lines });
+    const { data, error } = await supabase.rpc("receive_purchase_order", {
+      p_purchase_order_id: order.id,
+      p_receipts: lines,
+      p_idempotency_key: crypto.randomUUID()
+    });
     setNotice(error ? error.message : "Stock received and ledger updated (" + (data?.lines_received ?? lines.length) + " lines).");
     if (!error) setReceipts(old => { const next = { ...old }; order.purchase_order_lines.forEach(line => delete next[line.id]); return next; });
     await load(); setBusy(false);
