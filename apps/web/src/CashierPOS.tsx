@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "./lib/supabase";
-import { ShoppingCart, Plus, Minus, ReceiptText, CreditCard, Search, RefreshCw, Printer, CheckCircle2 } from "lucide-react";
+import { ShoppingCart, Plus, Minus, ReceiptText, CreditCard, Search, RefreshCw, CheckCircle2 } from "lucide-react";
 
 type MenuItem = { id: string; name: string; price: number; category: string; available: boolean; is_active: boolean };
 type DiningTable = { id: string; table_code: string; display_name: string; is_active: boolean };
@@ -31,7 +31,7 @@ export default function CashierPOS({restaurantId,currencyCode,canConfigure=true}
  const [payReference,setPayReference]=useState("");
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
- const [lastBill,setLastBill]=useState<PosOrder|null>(null);
+
  const categories=useMemo(()=>["All",...Array.from(new Set(items.map(i=>i.category||"Menu")))], [items]);
  const visibleItems=items.filter(i=>i.available&&i.is_active&&(category==="All"||i.category===category)&&i.name.toLowerCase().includes(query.toLowerCase()));
  const subtotal=cart.reduce((s,l)=>s+Number(l.item.price)*l.quantity,0);
