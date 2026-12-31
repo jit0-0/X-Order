@@ -2,7 +2,7 @@ import {useEffect,useState} from "react";
 import {supabase} from "./lib/supabase";
 import {CheckCircle2,RefreshCw,ConciergeBell,Clock3} from "lucide-react";
 type PassOrder={id:string;table_no:string;customer_name:string;order_type:string;lines:Array<{id:string;n:string;q:number;p:number}>;total:number;status:string;created_at:string;note:string};
-export default function Pass({restaurantId,currencyCode}:{restaurantId:string;currencyCode:string}){
+export default function Pass({restaurantId}:{restaurantId:string}){
  const [orders,setOrders]=useState<PassOrder[]>([]);const [error,setError]=useState("");const [loading,setLoading]=useState(true);const [busyId,setBusyId]=useState("");
  async function load(){const client=supabase;if(!client||!restaurantId)return;const {data,error}=await client.from("orders").select("id,table_no,customer_name,order_type,lines,total,status,created_at,note").eq("restaurant_id",restaurantId).in("status",["ready","served"]).order("ready_at",{ascending:true}).limit(100);if(error)setError(error.message);else{setOrders((data??[]) as PassOrder[]);setError("")}setLoading(false)}
  useEffect(()=>{void load();const client=supabase;if(!client)return;const channel=client.channel("pass-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"orders",filter:"restaurant_id=eq."+restaurantId},()=>void load()).subscribe();return()=>{void client.removeChannel(channel)}},[restaurantId]);
