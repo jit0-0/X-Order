@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { ArrowUpRight, Check, ChevronDown, CircleAlert, CreditCard, Globe2, LoaderCircle, LogOut, ShieldCheck, Store, UtensilsCrossed } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import "./styles.css";
@@ -7,12 +8,13 @@ import "./styles.css";
 type Restaurant = { id: string; name: string; country_code: string; currency_code: string };
 type Provider = { provider_code: string; country_code: string; display_name: string; currency_codes: string[]; payment_rails: string[]; recurring_mode: string; availability_note: string; is_enabled: boolean };
 type PaymentMethod = { provider_code: string; enabled: boolean; onboarding_status: string; display_label: string };
+type MembershipRow = { restaurant_id: string; role: string; status: string; restaurants: Restaurant | Restaurant[] | null };
 
 const countryNames: Record<string, string> = { NP: "Nepal", IN: "India", PK: "Pakistan" };
 const currencyNames: Record<string, string> = { NPR: "Nepalese rupee", INR: "Indian rupee", PKR: "Pakistani rupee" };
 
 export default function App() {
-  const [session, setSession] = useState<any>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,8 @@ export default function App() {
         .eq("user_id", session.user.id).eq("status", "active");
       if (!active) return;
       if (error) { setMessage(error.message); return; }
-      const owned = (data ?? []).filter((row: any) => row.role === "owner" && row.restaurants).map((row: any) => row.restaurants as Restaurant);
+      const rows = (data ?? []) as unknown as MembershipRow[];
+      const owned = rows.filter((row) => row.role === "owner" && row.restaurants).map((row) => Array.isArray(row.restaurants) ? row.restaurants[0] : row.restaurants).filter((value): value is Restaurant => Boolean(value));
       setRestaurants(owned);
       if (owned.length && !owned.some((r) => r.id === restaurantId)) setRestaurantId(owned[0].id);
     })();
