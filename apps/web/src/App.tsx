@@ -7,8 +7,10 @@ import "./styles.css";
 import Operations from "./Operations";
 import CustomerMenu from "./CustomerMenu";
 import Kitchen from "./Kitchen";
+import TeamManagement from "./TeamManagement";
+import Pass from "./Pass";
 
-type Restaurant = { id: string; name: string; country_code: string; currency_code: string };
+type Restaurant = { id: string; name: string; country_code: string; currency_code: string; role: string };
 type Provider = { provider_code: string; country_code: string; display_name: string; currency_codes: string[]; payment_rails: string[]; recurring_mode: string; availability_note: string; is_enabled: boolean };
 type PaymentMethod = { provider_code: string; enabled: boolean; onboarding_status: string; display_label: string };
 type MembershipRow = { restaurant_id: string; role: string; status: string; restaurants: Restaurant | Restaurant[] | null };
@@ -33,6 +35,8 @@ export default function App() {
   const [countryCode, setCountryCode] = useState("NP");
   const [whatsapp, setWhatsapp] = useState("");
   const [creatingRestaurant, setCreatingRestaurant] = useState(false);
+  const [processedInviteToken, setProcessedInviteToken] = useState("");
+  const inviteToken = window.location.pathname === "/invite" ? new URLSearchParams(window.location.search).get("token") ?? "" : "";
 
   useEffect(() => {
     if (!supabase) return;
@@ -51,12 +55,29 @@ export default function App() {
       if (!active) return;
       if (error) { setMessage(error.message); return; }
       const rows = (data ?? []) as unknown as MembershipRow[];
-      const owned = rows.filter((row) => row.role === "owner" && row.restaurants).map((row) => Array.isArray(row.restaurants) ? row.restaurants[0] : row.restaurants).filter((value): value is Restaurant => Boolean(value));
-      setRestaurants(owned);
-      if (owned.length && !owned.some((r) => r.id === restaurantId)) setRestaurantId(owned[0].id);
+      const available = rows.filter((row) => row.status === "active" && row.restaurants).map((row) => { const value = Array.isArray(row.restaurants) ? row.restaurants[0] : row.restaurants; return value ? { ...value, role: row.role } : null; }).filter((value): value is Restaurant => Boolean(value));
+      setRestaurants(available);
+      if (available.length && !available.some((r) => r.id === restaurantId)) setRestaurantId(available[0].id);
     })();
     return () => { active = false; };
   }, [session, restaurantId]);
+
+  useEffect(() => {
+    if (!supabase || !session || !inviteToken || processedInviteToken === inviteToken) return;
+    setProcessedInviteToken(inviteToken);
+    (async () => {
+      try {
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(inviteToken));
+        const tokenHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        const { error } = await supabase.rpc("accept_restaurant_invite", { p_token_hash: tokenHash });
+        if (error) { setMessage(error.message); return; }
+        window.history.replaceState({}, "", "/");
+        window.location.reload();
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : "Could not accept invitation.");
+      }
+    })();
+  }, [session, inviteToken, processedInviteToken]);
 
   useEffect(() => {
     if (!supabase || !restaurantId) return;
@@ -64,6 +85,8 @@ export default function App() {
     setLoadingSettings(true);
     (async () => {
       const restaurant = restaurants.find((r) => r.id === restaurantId);
+  const restaurantRole = restaurant?.role ?? "owner";
+  const canManage = restaurantRole === "owner" || restaurantRole === "manager";
       if (!restaurant) return;
       const [catalog, enabled, billing] = await Promise.all([
         supabase!.from("payment_provider_catalog").select("provider_code,country_code,display_name,currency_codes,payment_rails,recurring_mode,availability_note,is_enabled").eq("country_code", restaurant.country_code),
@@ -123,7 +146,7 @@ export default function App() {
     if (error) setMessage(error.message);
     else {
       const created = data as Restaurant;
-      setRestaurants((old) => [...old, created]);
+      setRestaurants((old) => [...old, { ...created, role: "owner" }]);
       setRestaurantId(created.id);
       setRestaurantName(""); setWhatsapp("");
       setMessage("Restaurant workspace created.");
@@ -151,17 +174,17 @@ export default function App() {
   if (!isSupabaseConfigured || !supabase) return <main className="auth-shell"><section className="auth-card"><Brand /><h1>Connect your workspace</h1><p>Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to enable secure sign-in.</p></section></main>;
   const publicMenuMatch = window.location.pathname.match(/^\/menu\/([^/]+)\/?$/);
   if (publicMenuMatch) return <CustomerMenu slug={decodeURIComponent(publicMenuMatch[1])}/>;
-  if (!session) return <main className="auth-shell"><section className="auth-card"><Brand /><span className="eyebrow">RESTAURANT OWNER PORTAL</span><h1>{authMode === "signin" ? "Welcome back." : authMode === "signup" ? "Create your account." : "Reset your password."}</h1><p>{authMode === "signin" ? "Sign in to manage your restaurant workspace." : authMode === "signup" ? "Create an owner account to set up your restaurant." : "Enter your email and we will send a reset link if the account exists."}</p><form onSubmit={authMode === "signin" ? signIn : authMode === "signup" ? signUp : resetPassword}><label>Email address<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>{authMode !== "reset" && <label>Password<input type="password" autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} /></label>}<button className="primary-action" disabled={busy}>{busy ? "Please wait…" : authMode === "signin" ? "Sign in" : authMode === "signup" ? "Create account" : "Send reset link"} <ArrowUpRight size={16}/></button></form><div className="auth-links">{authMode !== "signin" && <button onClick={() => { setAuthMode("signin"); setMessage(""); }}>Back to sign in</button>}{authMode === "signin" && <><button onClick={() => { setAuthMode("signup"); setMessage(""); }}>Create owner account</button><button onClick={() => { setAuthMode("reset"); setMessage(""); }}>Forgot password?</button></>}</div>{message && <p className="notice" role="status">{message}</p>}</section></main>;
+  if (!session) return <main className="auth-shell"><section className="auth-card"><Brand /><span className="eyebrow">{inviteToken ? "TEAM INVITATION" : "RESTAURANT PORTAL"}</span><h1>{authMode === "signin" ? "Welcome back." : authMode === "signup" ? "Create your account." : "Reset your password."}</h1><p>{authMode === "signin" ? "{inviteToken ? "Sign in using the email address that received this invitation. Access will be activated after verification." : "Sign in to manage your restaurant workspace."}" : authMode === "signup" ? "Create an owner account to set up your restaurant." : "Enter your email and we will send a reset link if the account exists."}</p><form onSubmit={authMode === "signin" ? signIn : authMode === "signup" ? signUp : resetPassword}><label>Email address<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>{authMode !== "reset" && <label>Password<input type="password" autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} /></label>}<button className="primary-action" disabled={busy}>{busy ? "Please wait…" : authMode === "signin" ? "Sign in" : authMode === "signup" ? "Create account" : "Send reset link"} <ArrowUpRight size={16}/></button></form><div className="auth-links">{authMode !== "signin" && <button onClick={() => { setAuthMode("signin"); setMessage(""); }}>Back to sign in</button>}{authMode === "signin" && <><button onClick={() => { setAuthMode("signup"); setMessage(""); }}>Create owner account</button><button onClick={() => { setAuthMode("reset"); setMessage(""); }}>Forgot password?</button></>}</div>{message && <p className="notice" role="status">{message}</p>}</section></main>;
 
   return <main className="dashboard-shell">
     <header className="dashboard-topbar"><Brand /><div className="account"><span>{session.user.email}</span><button className="quiet-button" onClick={signOut}><LogOut size={15}/> Sign out</button></div></header>
-    <div className="dashboard-layout"><aside className="sidebar"><span className="eyebrow">WORKSPACE</span><a className="nav-active" href="#operations"><Store size={17}/> Restaurant</a><a href="#kitchen"><UtensilsCrossed size={17}/> Kitchen orders</a><a href="#payments"><CreditCard size={17}/> Payments</a><a href="#subscription"><ShieldCheck size={17}/> Subscription billing</a><div className="sidebar-note"><ShieldCheck size={18}/><span>Payment status is verified server-side. Never share gateway secrets in this dashboard.</span></div></aside>
+    <div className="dashboard-layout"><aside className="sidebar"><span className="eyebrow">WORKSPACE</span>{canManage&&<a className="nav-active" href="#operations"><Store size={17}/> Restaurant</a>}{(restaurantRole==="owner"||restaurantRole==="manager"||restaurantRole==="kitchen")&&<a href="#kitchen"><UtensilsCrossed size={17}/> Kitchen</a>}{(restaurantRole==="owner"||restaurantRole==="manager"||restaurantRole==="staff")&&<a href="#pass"><UtensilsCrossed size={17}/> Pass & service</a>}{canManage&&<a href="#team"><ShieldCheck size={17}/> Team & access</a>}{restaurantRole==="owner"&&<><a href="#payments"><CreditCard size={17}/> Payments</a><a href="#subscription"><ShieldCheck size={17}/> Subscription billing</a></>}<div className="sidebar-note"><ShieldCheck size={18}/><span>Access is scoped to your active restaurant role. Ask the owner if you need different permissions.</span></div></aside>
       <section className="dashboard-content">
-        <div className="page-heading"><div><span className="eyebrow">SETTINGS / PAYMENTS</span><h1>Payment settings</h1><p>Choose how customers pay your restaurant and how you pay for X-Order.</p></div><span className="secure-pill"><ShieldCheck size={14}/> Secure workspace</span></div>
+        <div className="page-heading"><div><span className="eyebrow">RESTAURANT WORKSPACE / OPERATIONS</span><h1>{restaurantRole === "kitchen" ? "Kitchen workspace" : restaurantRole === "staff" ? "Service workspace" : "Run your restaurant."}</h1><p>One clear workspace for your team, orders and day-to-day service.</p></div><span className="secure-pill"><ShieldCheck size={14}/> {restaurantRole.toUpperCase()} ACCESS</span></div>
         {restaurants.length === 0 ? <div className="onboarding-card"><span className="eyebrow">FIRST STEP</span><h2>Create your restaurant workspace</h2><p>Set up your restaurant profile. Your account will automatically become its owner.</p><form onSubmit={createRestaurant} className="onboarding-form"><label>Restaurant name<input required minLength={2} maxLength={100} value={restaurantName} onChange={(e) => setRestaurantName(e.target.value)} placeholder="e.g. Himalayan Kitchen"/></label><label>Country<select value={countryCode} onChange={(e) => setCountryCode(e.target.value)}><option value="NP">Nepal · NPR</option><option value="IN">India · INR</option><option value="PK">Pakistan · PKR</option></select></label><label>WhatsApp / contact number <span className="optional">(optional)</span><input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} maxLength={30} placeholder="+977…"/></label><button className="primary-action" disabled={creatingRestaurant}>{creatingRestaurant ? "Creating workspace…" : "Create restaurant workspace"} <ArrowUpRight size={16}/></button></form>{message && <p className="notice" role="status">{message}</p>}</div> : <>
           <div className="restaurant-picker"><label htmlFor="restaurant-select">Restaurant workspace</label><div><Store size={17}/><select id="restaurant-select" value={restaurantId} onChange={(e) => setRestaurantId(e.target.value)}>{restaurants.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select><ChevronDown size={16}/></div>{restaurant && <small><Globe2 size={13}/> {countryNames[restaurant.country_code] ?? restaurant.country_code} · {restaurant.currency_code} ({currencyNames[restaurant.currency_code] ?? "local currency"})</small>}</div>
-          <div id="operations"><Operations restaurantId={restaurantId} currencyCode={restaurant?.currency_code ?? "NPR"}/></div><div id="kitchen"><Kitchen restaurantId={restaurantId} currencyCode={restaurant?.currency_code ?? "NPR"}/></div>
-          {loadingSettings ? <div className="loading"><LoaderCircle className="spin"/> Loading payment settings…</div> : <>
+          {canManage&&<div id="operations"><Operations restaurantId={restaurantId} currencyCode={restaurant?.currency_code ?? "NPR"}/></div>}{(restaurantRole==="owner"||restaurantRole==="manager"||restaurantRole==="kitchen")&&<div id="kitchen"><Kitchen restaurantId={restaurantId} currencyCode={restaurant?.currency_code ?? "NPR"}/></div>}{(restaurantRole==="owner"||restaurantRole==="manager"||restaurantRole==="staff")&&<div id="pass"><Pass restaurantId={restaurantId} currencyCode={restaurant?.currency_code ?? "NPR"}/></div>}{canManage&&<div id="team"><TeamManagement restaurantId={restaurantId} userId={session.user.id} userEmail={session.user.email??""} role={restaurantRole}/></div>}
+          {restaurantRole !== "owner" ? null : loadingSettings ? <div className="loading"><LoaderCircle className="spin"/> Loading payment settings…</div> : <>
             <section id="payments" className="settings-section"><div className="settings-title"><div><span className="eyebrow">CUSTOMER CHECKOUT</span><h2>Restaurant payment methods</h2></div><span className="count-pill">{providers.length} available</span></div><p className="section-copy">Enable approved payment methods that customers can use for food orders. Only providers enabled by X-Order for your country are listed.</p>
               {providers.length === 0 ? <div className="notice-panel"><CircleAlert size={18}/><div><b>No gateways are enabled for this market yet.</b><span>Provider onboarding and platform approval are required before a payment method can be switched on.</span></div></div> : providers.map((provider) => { const current = methodMap.get(provider.provider_code); const checked = Boolean(current?.enabled); const connected = current?.onboarding_status === "connected"; return <article className="provider-row" key={provider.provider_code}><div className="provider-logo"><CreditCard size={20}/></div><div className="provider-info"><b>{provider.display_name}</b><span>{provider.payment_rails.join(" · ")} · {provider.currency_codes.join(", ")}</span><small>{provider.is_enabled ? provider.availability_note : "Not yet enabled by X-Order. Merchant onboarding and platform approval are pending."}</small><small className="provider-status">{connected ? "Merchant account connected" : "Merchant connection required"} · {provider.is_enabled ? "Platform candidate" : "Awaiting platform activation"}</small></div><label className="switch"><input type="checkbox" checked={checked} disabled={busy || !connected || !provider.is_enabled} onChange={(e) => toggleProvider(provider, e.target.checked)}/><span/></label></article>; })}
             </section>
