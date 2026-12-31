@@ -21,10 +21,14 @@ See:
 - [Architecture](docs/architecture.md)
 - [Security model](docs/security.md)
 - [Product roadmap](docs/roadmap.md)
+- [Restaurant platform benchmark and lessons](docs/product-benchmark.md)
+- [Logical ER diagram](docs/erd.md)
 
-## Development status
+## Current implementation status
 
-**Foundation / requirements and architecture phase.** Existing Supabase tables are legacy assets and will be evolved through reviewed, additive migrations. No production-readiness claim is made until automated tests, security checks and end-to-end workflows pass.
+Implemented on `foundation/phase-1`: restaurant onboarding and country/currency setup, menu and table management, customer QR ordering, kitchen and service workflows, team invitations and role controls, multi-country payment-provider configuration foundation, ingredient inventory, recipe costing, supplier directory, stock movement ledger, and the product benchmark. Inventory and recipe screens are connected to Supabase. Purchase-order schema exists; purchase-order receiving and automated recipe consumption remain future work.
+
+The latest verified CI run passed TypeScript typecheck, lint and production build after the inventory typing fix. Database stock-ledger behavior was exercised in a rollback-only sandbox transaction. Full browser E2E, payment-provider live callbacks, offline sync, platform admin, production deployment and a complete security remediation pass are not yet complete. Do not treat this branch as production-ready.
 
 ## Local development
 
