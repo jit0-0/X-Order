@@ -1,0 +1,13 @@
+{
+  "name": "x-order",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.27.0",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "dev": "pnpm --filter @xorder/web dev",
+    "build": "pnpm --filter @xorder/web build",
+    "typecheck": "pnpm --filter @xorder/web typecheck",
+    "lint": "pnpm --filter @xorder/web lint"
+  }
+}
