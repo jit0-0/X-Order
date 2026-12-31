@@ -1,6 +1,6 @@
 import {useEffect,useState} from "react";
 import {supabase} from "./lib/supabase";
-import {ChefHat,RefreshCw,CheckCircle2,Clock} from "lucide-react";
+import {ChefHat,RefreshCw} from "lucide-react";
 type Order={id:string;restaurant_id:string;table_no:string;note:string;lines:Array<{id:string;n:string;p:number;q:number}>;total:number;status:string;created_at:string;order_type:string;customer_name:string;customer_phone:string};
 const stages=["new","accepted","preparing","ready","served","completed"];
 export default function Kitchen({restaurantId,currencyCode}:{restaurantId:string;currencyCode:string}){
