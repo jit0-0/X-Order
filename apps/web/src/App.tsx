@@ -7,7 +7,6 @@ import "./styles.css";
 type Restaurant = { id: string; name: string; country_code: string; currency_code: string };
 type Provider = { provider_code: string; country_code: string; display_name: string; currency_codes: string[]; payment_rails: string[]; recurring_mode: string; availability_note: string; is_enabled: boolean };
 type PaymentMethod = { provider_code: string; enabled: boolean; onboarding_status: string; display_label: string };
-type Membership = { restaurant_id: string; role: string; status: string; restaurants: Restaurant };
 
 const countryNames: Record<string, string> = { NP: "Nepal", IN: "India", PK: "Pakistan" };
 const currencyNames: Record<string, string> = { NPR: "Nepalese rupee", INR: "Indian rupee", PKR: "Pakistani rupee" };
