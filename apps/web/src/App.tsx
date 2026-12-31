@@ -25,6 +25,11 @@ export default function App() {
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [subscriptionProvider, setSubscriptionProvider] = useState("");
   const [loadingSettings, setLoadingSettings] = useState(false);
+  const [authMode, setAuthMode] = useState<"signin" | "signup" | "reset">("signin");
+  const [restaurantName, setRestaurantName] = useState("");
+  const [countryCode, setCountryCode] = useState("NP");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [creatingRestaurant, setCreatingRestaurant] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -84,6 +89,44 @@ export default function App() {
     setBusy(false);
   }
   async function signOut() { await supabase?.auth.signOut(); setSession(null); setRestaurants([]); }
+  async function signUp(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setMessage("");
+    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+    setMessage(error ? error.message : "Account created. Check your email to verify your address, then sign in.");
+    setBusy(false);
+  }
+  async function resetPassword(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setMessage("");
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    setMessage(error ? error.message : "If the account exists, a password-reset email has been sent.");
+    setBusy(false);
+  }
+  async function createRestaurant(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !session) return;
+    const name = restaurantName.trim();
+    if (name.length < 2) { setMessage("Enter a restaurant name with at least two characters."); return; }
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const market = countryCode === "IN" ? { currency_code: "INR", currency: "₹", timezone: "Asia/Kolkata" } : countryCode === "PK" ? { currency_code: "PKR", currency: "Rs", timezone: "Asia/Karachi" } : { currency_code: "NPR", currency: "Rs", timezone: "Asia/Kathmandu" };
+    setCreatingRestaurant(true); setMessage("");
+    const { data, error } = await supabase.from("restaurants").insert({
+      name, slug, whatsapp: whatsapp.trim(), owner_id: session.user.id,
+      country_code: countryCode, currency_code: market.currency_code, currency: market.currency, timezone: market.timezone
+    }).select("id,name,country_code,currency_code").single();
+    if (error) setMessage(error.message);
+    else {
+      const created = data as Restaurant;
+      setRestaurants((old) => [...old, created]);
+      setRestaurantId(created.id);
+      setRestaurantName(""); setWhatsapp("");
+      setMessage("Restaurant workspace created.");
+    }
+    setCreatingRestaurant(false);
+  }
   async function toggleProvider(provider: Provider, enabled: boolean) {
     if (!supabase || !restaurant) return;
     setBusy(true); setMessage("");
@@ -103,14 +146,14 @@ export default function App() {
   }
 
   if (!isSupabaseConfigured || !supabase) return <main className="auth-shell"><section className="auth-card"><Brand /><h1>Connect your workspace</h1><p>Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to enable secure sign-in.</p></section></main>;
-  if (!session) return <main className="auth-shell"><section className="auth-card"><Brand /><span className="eyebrow">RESTAURANT OWNER PORTAL</span><h1>Welcome back.</h1><p>Sign in to configure customer payments and your X-Order subscription payment preference.</p><form onSubmit={signIn}><label>Email address<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label><button className="primary-action" disabled={busy}>{busy ? "Signing in…" : "Sign in"} <ArrowUpRight size={16}/></button></form>{message && <p className="notice">{message}</p>}</section></main>;
+  if (!session) return <main className="auth-shell"><section className="auth-card"><Brand /><span className="eyebrow">RESTAURANT OWNER PORTAL</span><h1>{authMode === "signin" ? "Welcome back." : authMode === "signup" ? "Create your account." : "Reset your password."}</h1><p>{authMode === "signin" ? "Sign in to manage your restaurant workspace." : authMode === "signup" ? "Create an owner account to set up your restaurant." : "Enter your email and we will send a reset link if the account exists."}</p><form onSubmit={authMode === "signin" ? signIn : authMode === "signup" ? signUp : resetPassword}><label>Email address<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>{authMode !== "reset" && <label>Password<input type="password" autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} /></label>}<button className="primary-action" disabled={busy}>{busy ? "Please wait…" : authMode === "signin" ? "Sign in" : authMode === "signup" ? "Create account" : "Send reset link"} <ArrowUpRight size={16}/></button></form><div className="auth-links">{authMode !== "signin" && <button onClick={() => { setAuthMode("signin"); setMessage(""); }}>Back to sign in</button>}{authMode === "signin" && <><button onClick={() => { setAuthMode("signup"); setMessage(""); }}>Create owner account</button><button onClick={() => { setAuthMode("reset"); setMessage(""); }}>Forgot password?</button></>}</div>{message && <p className="notice" role="status">{message}</p>}</section></main>;
 
   return <main className="dashboard-shell">
     <header className="dashboard-topbar"><Brand /><div className="account"><span>{session.user.email}</span><button className="quiet-button" onClick={signOut}><LogOut size={15}/> Sign out</button></div></header>
     <div className="dashboard-layout"><aside className="sidebar"><span className="eyebrow">WORKSPACE</span><a className="nav-active" href="#payments"><CreditCard size={17}/> Payments</a><a href="#subscription"><ShieldCheck size={17}/> Subscription billing</a><div className="sidebar-note"><ShieldCheck size={18}/><span>Payment status is verified server-side. Never share gateway secrets in this dashboard.</span></div></aside>
       <section className="dashboard-content">
         <div className="page-heading"><div><span className="eyebrow">SETTINGS / PAYMENTS</span><h1>Payment settings</h1><p>Choose how customers pay your restaurant and how you pay for X-Order.</p></div><span className="secure-pill"><ShieldCheck size={14}/> Secure workspace</span></div>
-        {restaurants.length === 0 ? <div className="empty-state"><Store size={25}/><h2>No owner workspace found</h2><p>This account needs an active owner membership. Ask an existing restaurant owner to invite it.</p></div> : <>
+        {restaurants.length === 0 ? <div className="onboarding-card"><span className="eyebrow">FIRST STEP</span><h2>Create your restaurant workspace</h2><p>Set up your restaurant profile. Your account will automatically become its owner.</p><form onSubmit={createRestaurant} className="onboarding-form"><label>Restaurant name<input required minLength={2} maxLength={100} value={restaurantName} onChange={(e) => setRestaurantName(e.target.value)} placeholder="e.g. Himalayan Kitchen"/></label><label>Country<select value={countryCode} onChange={(e) => setCountryCode(e.target.value)}><option value="NP">Nepal · NPR</option><option value="IN">India · INR</option><option value="PK">Pakistan · PKR</option></select></label><label>WhatsApp / contact number <span className="optional">(optional)</span><input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} maxLength={30} placeholder="+977…"/></label><button className="primary-action" disabled={creatingRestaurant}>{creatingRestaurant ? "Creating workspace…" : "Create restaurant workspace"} <ArrowUpRight size={16}/></button></form>{message && <p className="notice" role="status">{message}</p>}</div> : <>
           <div className="restaurant-picker"><label htmlFor="restaurant-select">Restaurant workspace</label><div><Store size={17}/><select id="restaurant-select" value={restaurantId} onChange={(e) => setRestaurantId(e.target.value)}>{restaurants.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select><ChevronDown size={16}/></div>{restaurant && <small><Globe2 size={13}/> {countryNames[restaurant.country_code] ?? restaurant.country_code} · {restaurant.currency_code} ({currencyNames[restaurant.currency_code] ?? "local currency"})</small>}</div>
           {loadingSettings ? <div className="loading"><LoaderCircle className="spin"/> Loading payment settings…</div> : <>
             <section id="payments" className="settings-section"><div className="settings-title"><div><span className="eyebrow">CUSTOMER CHECKOUT</span><h2>Restaurant payment methods</h2></div><span className="count-pill">{providers.length} available</span></div><p className="section-copy">Enable approved payment methods that customers can use for food orders. Only providers enabled by X-Order for your country are listed.</p>
