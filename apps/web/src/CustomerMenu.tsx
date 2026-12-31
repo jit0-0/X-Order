@@ -1,5 +1,4 @@
 import { useEffect,useMemo,useState } from "react";
-import { useParams } from "react-router-dom";
 import { supabase } from "./lib/supabase";
 import { Minus,Plus,ShoppingBag,Clock,CheckCircle2,Utensils } from "lucide-react";
 
@@ -8,8 +7,7 @@ type Item={id:string;name:string;description:string;price:number;category:string
 type CartLine={item:Item;quantity:number};
 type OrderResult={order_id:string;tracking_token:string;order_total:number;order_status:string};
 
-export default function CustomerMenu({slug:slugProp}:{slug?:string}) {
- const params=useParams(); const slug=slugProp??params.slug??"";
+export default function CustomerMenu({slug}:{slug:string}) {
  const [restaurant,setRestaurant]=useState<Restaurant|null>(null);
  const [items,setItems]=useState<Item[]>([]);
  const [cart,setCart]=useState<Record<string,CartLine>>({});
