@@ -63,8 +63,8 @@ export default function App() {
   }, [session, restaurantId]);
 
   useEffect(() => {
-    if (!supabase || !session || !inviteToken || processedInviteToken === inviteToken) return;
-    setProcessedInviteToken(inviteToken);
+    if (!supabase || !session || !inviteToken || processedInviteToken === inviteToken + ":" + session.user.id) return;
+    setProcessedInviteToken(inviteToken + ":" + session.user.id);
     (async () => {
       try {
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(inviteToken));
@@ -85,8 +85,6 @@ export default function App() {
     setLoadingSettings(true);
     (async () => {
       const restaurant = restaurants.find((r) => r.id === restaurantId);
-  const restaurantRole = restaurant?.role ?? "owner";
-  const canManage = restaurantRole === "owner" || restaurantRole === "manager";
       if (!restaurant) return;
       const [catalog, enabled, billing] = await Promise.all([
         supabase!.from("payment_provider_catalog").select("provider_code,country_code,display_name,currency_codes,payment_rails,recurring_mode,availability_note,is_enabled").eq("country_code", restaurant.country_code),
@@ -104,6 +102,8 @@ export default function App() {
   }, [restaurantId, restaurants]);
 
   const restaurant = restaurants.find((r) => r.id === restaurantId);
+  const restaurantRole = restaurant?.role ?? "owner";
+  const canManage = restaurantRole === "owner" || restaurantRole === "manager";
   const methodMap = useMemo(() => new Map(methods.map((m) => [m.provider_code, m])), [methods]);
 
   async function signIn(event: FormEvent) {
