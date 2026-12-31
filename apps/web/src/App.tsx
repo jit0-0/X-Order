@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { ArrowUpRight, ChefHat, Check, ChevronDown, CircleAlert, CreditCard, Globe2, LayoutDashboard, LoaderCircle, LogOut, QrCode, ShieldCheck, Store, UtensilsCrossed } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import "./styles.css";
@@ -72,7 +73,7 @@ export default function App() {
   const restaurant = restaurants.find((r) => r.id === restaurantId);
   const methodMap = useMemo(() => new Map(methods.map((m) => [m.provider_code, m])), [methods]);
 
-  async function signIn(event: React.FormEvent) {
+  async function signIn(event: FormEvent) {
     event.preventDefault();
     if (!supabase) return;
     setBusy(true); setMessage("");
