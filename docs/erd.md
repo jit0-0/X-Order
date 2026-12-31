@@ -12,11 +12,14 @@ erDiagram
   RESTAURANTS ||--o| RESTAURANT_BILLING_PREFERENCES : selects
   RESTAURANTS ||--o{ RESTAURANT_SUBSCRIPTIONS : subscribes
   RESTAURANTS ||--o{ PAYMENT_TRANSACTIONS : records
+  RESTAURANTS ||--o| RESTAURANT_POS_SETTINGS : configures
+  RESTAURANTS ||--o{ ORDER_PAYMENTS : receives
   RESTAURANTS ||--o{ AUDIT_LOGS : audits
   RESTAURANTS ||--o{ BILLING_EVENTS : receives
   RESTAURANTS ||--o{ ORDER_STATUS_EVENTS : tracks
   ORDERS ||--o{ ORDER_STATUS_EVENTS : changes
   ORDERS ||--o{ PAYMENT_TRANSACTIONS : paid_by
+  ORDERS ||--o{ ORDER_PAYMENTS : settled_by
   SUBSCRIPTION_PLANS ||--o{ RESTAURANT_SUBSCRIPTIONS : prices
   PAYMENT_PROVIDER_CATALOG ||--o{ RESTAURANT_PAYMENT_METHODS : available_as
   PAYMENT_PROVIDER_CATALOG ||--o{ RESTAURANT_BILLING_PREFERENCES : preferred_by
@@ -71,7 +74,7 @@ erDiagram
     text payment
     text pay_method
   }
-  ORDER_STATUS_EVENTS {
+  RESTAURANT_POS_SETTINGS {\n    uuid restaurant_id PK,FK\n    numeric tax_rate\n    numeric service_charge_rate\n  }\n  ORDER_PAYMENTS {\n    uuid id PK\n    uuid restaurant_id FK\n    uuid order_id FK\n    text method\n    numeric amount\n    text idempotency_key UK\n    uuid recorded_by FK\n  }\n  ORDER_STATUS_EVENTS {
     uuid id PK
     uuid order_id FK
     uuid restaurant_id FK
@@ -205,13 +208,13 @@ erDiagram
 - A user can belong to many restaurants through memberships; each membership has one role.
 - Every restaurant-owned resource carries a restaurant identifier and is tenant-scoped by RLS.
 - Menu items belong to one restaurant; orders belong to one restaurant and contain order-line snapshots. Recipes connect menu items to measured ingredients.
-- Restaurant customer payments and X-Order subscription payments are separate flows, even though both use the provider-neutral transaction ledger.
+- Restaurant customer payments and X-Order subscription payments are separate flows, even though both use the provider-neutral transaction ledger. Cashier POS manual payment entries are held in `order_payments`; gateway transactions remain in `payment_transactions`.
 - A provider is globally catalogued by country and currency, then enabled for a restaurant only after merchant onboarding.
 - Provider credentials are held in server-side secrets, not in these client-readable tables.
 - Purchase-order receipts update ingredient stock, weighted average cost, inventory movements and audit logs in one database transaction.
 - Recipe consumption is triggered when an order moves from accepted to preparing; a unique order/recipe-ingredient constraint prevents repeat deductions.
 - Subscription plan prices are country/currency-specific in the intended design; the current seed schema has one currency per plan and needs a pricing table for true multi-country price books.
-- Future normalized entities should include menu_categories, order_items, item_modifier_groups, item_modifiers, restaurant_branches, dining_tables, staff invitations, invoices, refunds, provider_accounts, webhook deliveries, customer profiles and delivery addresses. The current `orders.lines` JSONB structure is retained for compatibility until a versioned migration moves order lines into a relational table.
+- Cashier POS totals are calculated server-side from current menu prices and restaurant tax/service rates. Split payments are stored as separate idempotent `order_payments` entries; gateway confirmation is not simulated by manual cashier entries.\n- Future normalized entities should include menu_categories, order_items, item_modifier_groups, item_modifiers, restaurant_branches, dining_tables, staff invitations, invoices, refunds, provider_accounts, webhook deliveries, customer profiles and delivery addresses. The current `orders.lines` JSONB structure is retained for compatibility until a versioned migration moves order lines into a relational table.
 
 ## Current-state caveat
 
