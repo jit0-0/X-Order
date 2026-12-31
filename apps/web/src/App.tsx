@@ -4,7 +4,7 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import "./styles.css";
 
 type Restaurant = { id: string; name: string; country_code: string; currency_code: string };
-type Provider = { provider_code: string; country_code: string; display_name: string; currency_codes: string[]; payment_rails: string[]; recurring_mode: string; availability_note: string };
+type Provider = { provider_code: string; country_code: string; display_name: string; currency_codes: string[]; payment_rails: string[]; recurring_mode: string; availability_note: string; is_enabled: boolean };
 type PaymentMethod = { provider_code: string; enabled: boolean; onboarding_status: string; display_label: string };
 type Membership = { restaurant_id: string; role: string; status: string; restaurants: Restaurant };
 
@@ -55,7 +55,7 @@ export default function App() {
       const restaurant = restaurants.find((r) => r.id === restaurantId);
       if (!restaurant) return;
       const [catalog, enabled, billing] = await Promise.all([
-        supabase!.from("payment_provider_catalog").select("provider_code,country_code,display_name,currency_codes,payment_rails,recurring_mode,availability_note").eq("country_code", restaurant.country_code).eq("is_enabled", true),
+        supabase!.from("payment_provider_catalog").select("provider_code,country_code,display_name,currency_codes,payment_rails,recurring_mode,availability_note,is_enabled").eq("country_code", restaurant.country_code),
         supabase!.from("restaurant_payment_methods").select("provider_code,enabled,onboarding_status,display_label").eq("restaurant_id", restaurantId),
         supabase!.from("restaurant_billing_preferences").select("preferred_provider_code").eq("restaurant_id", restaurantId).maybeSingle(),
       ]);
@@ -85,10 +85,10 @@ export default function App() {
     if (!supabase || !restaurant) return;
     setBusy(true); setMessage("");
     const current = methodMap.get(provider.provider_code);
-    const next = { restaurant_id: restaurant.id, provider_code: provider.provider_code, enabled, onboarding_status: current?.onboarding_status ?? "not_started", display_label: current?.display_label ?? provider.display_name };
+    const next = { restaurant_id: restaurant.id, provider_code: provider.provider_code, enabled, display_label: current?.display_label ?? provider.display_name };
     const { error } = await supabase.from("restaurant_payment_methods").upsert(next, { onConflict: "restaurant_id,provider_code" });
     if (error) setMessage(error.message);
-    else setMethods((old) => [...old.filter((m) => m.provider_code !== provider.provider_code), { ...next }]);
+    else setMethods((old) => [...old.filter((m) => m.provider_code !== provider.provider_code), { ...next, onboarding_status: current?.onboarding_status ?? "not_started" }]);
     setBusy(false);
   }
   async function saveSubscriptionProvider() {
@@ -111,7 +111,7 @@ export default function App() {
           <div className="restaurant-picker"><label htmlFor="restaurant-select">Restaurant workspace</label><div><Store size={17}/><select id="restaurant-select" value={restaurantId} onChange={(e) => setRestaurantId(e.target.value)}>{restaurants.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select><ChevronDown size={16}/></div>{restaurant && <small><Globe2 size={13}/> {countryNames[restaurant.country_code] ?? restaurant.country_code} · {restaurant.currency_code} ({currencyNames[restaurant.currency_code] ?? "local currency"})</small>}</div>
           {loadingSettings ? <div className="loading"><LoaderCircle className="spin"/> Loading payment settings…</div> : <>
             <section id="payments" className="settings-section"><div className="settings-title"><div><span className="eyebrow">CUSTOMER CHECKOUT</span><h2>Restaurant payment methods</h2></div><span className="count-pill">{providers.length} available</span></div><p className="section-copy">Enable approved payment methods that customers can use for food orders. Only providers enabled by X-Order for your country are listed.</p>
-              {providers.length === 0 ? <div className="notice-panel"><CircleAlert size={18}/><div><b>No gateways are enabled for this market yet.</b><span>Provider onboarding and platform approval are required before a payment method can be switched on.</span></div></div> : providers.map((provider) => { const current = methodMap.get(provider.provider_code); const checked = Boolean(current?.enabled); return <article className="provider-row" key={provider.provider_code}><div className="provider-logo"><CreditCard size={20}/></div><div className="provider-info"><b>{provider.display_name}</b><span>{provider.payment_rails.join(" · ")} · {provider.currency_codes.join(", ")}</span><small>{provider.availability_note}</small></div><label className="switch"><input type="checkbox" checked={checked} disabled={busy} onChange={(e) => toggleProvider(provider, e.target.checked)}/><span/></label></article>; })}
+              {providers.length === 0 ? <div className="notice-panel"><CircleAlert size={18}/><div><b>No gateways are enabled for this market yet.</b><span>Provider onboarding and platform approval are required before a payment method can be switched on.</span></div></div> : providers.map((provider) => { const current = methodMap.get(provider.provider_code); const checked = Boolean(current?.enabled); const connected = current?.onboarding_status === "connected"; return <article className="provider-row" key={provider.provider_code}><div className="provider-logo"><CreditCard size={20}/></div><div className="provider-info"><b>{provider.display_name}</b><span>{provider.payment_rails.join(" · ")} · {provider.currency_codes.join(", ")}</span><small>{provider.is_enabled ? provider.availability_note : "Not yet enabled by X-Order. Merchant onboarding and platform approval are pending."}</small><small className="provider-status">{connected ? "Merchant account connected" : "Merchant connection required"} · {provider.is_enabled ? "Platform candidate" : "Awaiting platform activation"}</small></div><label className="switch"><input type="checkbox" checked={checked} disabled={busy || !connected || !provider.is_enabled} onChange={(e) => toggleProvider(provider, e.target.checked)}/><span/></label></article>; })}
             </section>
             <section id="subscription" className="settings-section"><div className="settings-title"><div><span className="eyebrow">X-ORDER BILLING</span><h2>Subscription payment preference</h2></div></div><p className="section-copy">This is separate from the payment methods your diners use. Choose a preferred available provider for invoices and renewal checkout.</p><div className="billing-choice"><label htmlFor="billing-provider">Preferred provider</label><select id="billing-provider" value={subscriptionProvider} onChange={(e) => setSubscriptionProvider(e.target.value)}><option value="">No preference / choose at checkout</option>{providers.map((p) => <option key={p.provider_code} value={p.provider_code}>{p.display_name}</option>)}</select><button className="primary-action" disabled={busy} onClick={saveSubscriptionProvider}>{busy ? "Saving…" : "Save preference"} <Check size={16}/></button></div><p className="fine-print">Renewal behavior depends on the provider's approved capabilities. Until a mandate is verified, renewal requires customer approval.</p></section>
           </>}
