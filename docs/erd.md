@@ -21,6 +21,19 @@ erDiagram
   PAYMENT_PROVIDER_CATALOG ||--o{ RESTAURANT_PAYMENT_METHODS : available_as
   PAYMENT_PROVIDER_CATALOG ||--o{ RESTAURANT_BILLING_PREFERENCES : preferred_by
   PAYMENT_PROVIDER_CATALOG ||--o{ PAYMENT_TRANSACTIONS : processes
+  RESTAURANTS ||--o{ INGREDIENTS : stocks
+  RESTAURANTS ||--o{ SUPPLIERS : sources
+  RESTAURANTS ||--o{ PURCHASE_ORDERS : creates
+  ITEMS ||--o| ITEM_RECIPES : prepared_by
+  ITEM_RECIPES ||--o{ RECIPE_INGREDIENTS : contains
+  INGREDIENTS ||--o{ RECIPE_INGREDIENTS : used_in
+  INGREDIENTS ||--o{ INVENTORY_MOVEMENTS : ledger
+  SUPPLIERS ||--o{ PURCHASE_ORDERS : supplies
+  PURCHASE_ORDERS ||--o{ PURCHASE_ORDER_LINES : contains
+  INGREDIENTS ||--o{ PURCHASE_ORDER_LINES : ordered
+  ORDERS ||--o{ ORDER_INVENTORY_CONSUMPTIONS : consumes
+  INGREDIENTS ||--o{ ORDER_INVENTORY_CONSUMPTIONS : deducted
+  RECIPE_INGREDIENTS ||--o{ ORDER_INVENTORY_CONSUMPTIONS : snapshots
 
   AUTH_USERS {
     uuid id PK
@@ -117,6 +130,67 @@ erDiagram
     uuid restaurant_id FK
     text processing_status
   }
+  INGREDIENTS {
+    uuid id PK
+    uuid restaurant_id FK
+    text name
+    text unit
+    numeric stock_quantity
+    numeric reorder_level
+    numeric average_unit_cost
+  }
+  ITEM_RECIPES {
+    uuid id PK
+    uuid restaurant_id FK
+    uuid item_id FK
+    numeric yield_quantity
+  }
+  RECIPE_INGREDIENTS {
+    uuid id PK
+    uuid recipe_id FK
+    uuid ingredient_id FK
+    numeric quantity
+  }
+  INVENTORY_MOVEMENTS {
+    uuid id PK
+    uuid restaurant_id FK
+    uuid ingredient_id FK
+    text movement_type
+    numeric quantity_delta
+    numeric unit_cost
+    uuid created_by FK
+  }
+  SUPPLIERS {
+    uuid id PK
+    uuid restaurant_id FK
+    text name
+    text phone
+    text email
+  }
+  PURCHASE_ORDERS {
+    uuid id PK
+    uuid restaurant_id FK
+    uuid supplier_id FK
+    text order_number
+    text status
+    numeric subtotal
+  }
+  PURCHASE_ORDER_LINES {
+    uuid id PK
+    uuid purchase_order_id FK
+    uuid ingredient_id FK
+    numeric quantity_ordered
+    numeric quantity_received
+    numeric unit_cost
+  }
+  ORDER_INVENTORY_CONSUMPTIONS {
+    uuid id PK
+    uuid restaurant_id FK
+    uuid order_id FK
+    uuid recipe_ingredient_id FK
+    uuid ingredient_id FK
+    numeric quantity
+  }
   AUDIT_LOGS {
     uuid id PK
     uuid restaurant_id FK
@@ -130,10 +204,12 @@ erDiagram
 
 - A user can belong to many restaurants through memberships; each membership has one role.
 - Every restaurant-owned resource carries a restaurant identifier and is tenant-scoped by RLS.
-- Menu items belong to one restaurant; orders belong to one restaurant and contain order-line snapshots.
+- Menu items belong to one restaurant; orders belong to one restaurant and contain order-line snapshots. Recipes connect menu items to measured ingredients.
 - Restaurant customer payments and X-Order subscription payments are separate flows, even though both use the provider-neutral transaction ledger.
 - A provider is globally catalogued by country and currency, then enabled for a restaurant only after merchant onboarding.
 - Provider credentials are held in server-side secrets, not in these client-readable tables.
+- Purchase-order receipts update ingredient stock, weighted average cost, inventory movements and audit logs in one database transaction.
+- Recipe consumption is triggered when an order moves from accepted to preparing; a unique order/recipe-ingredient constraint prevents repeat deductions.
 - Subscription plan prices are country/currency-specific in the intended design; the current seed schema has one currency per plan and needs a pricing table for true multi-country price books.
 - Future normalized entities should include menu_categories, order_items, item_modifier_groups, item_modifiers, restaurant_branches, dining_tables, staff invitations, invoices, refunds, provider_accounts, webhook deliveries, customer profiles and delivery addresses. The current `orders.lines` JSONB structure is retained for compatibility until a versioned migration moves order lines into a relational table.
 
