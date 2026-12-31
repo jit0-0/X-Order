@@ -18,6 +18,7 @@ export default function Purchasing({ restaurantId, currencyCode }: { restaurantI
   const [notes, setNotes] = useState("");
   const [draftLines, setDraftLines] = useState<DraftLine[]>([{ ingredient_id: "", quantity: "", unit_cost: "" }]);
   const [receipts, setReceipts] = useState<Record<string, string>>({});
+  const [receiptKeys, setReceiptKeys] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -74,14 +75,20 @@ export default function Purchasing({ restaurantId, currencyCode }: { restaurantI
     if (!supabase) return;
     const lines = order.purchase_order_lines.map(line => ({ line_id: line.id, quantity: Number(receipts[line.id] || 0) })).filter(line => line.quantity > 0);
     if (!lines.length) { setNotice("Enter a received quantity for at least one line."); return; }
+    const requestFingerprint = order.id + ":" + JSON.stringify(lines);
+    const idempotencyKey = receiptKeys[requestFingerprint] ?? crypto.randomUUID();
+    setReceiptKeys(old => ({ ...old, [requestFingerprint]: idempotencyKey }));
     setBusy(true); setNotice("");
     const { data, error } = await supabase.rpc("receive_purchase_order", {
       p_purchase_order_id: order.id,
       p_receipts: lines,
-      p_idempotency_key: crypto.randomUUID()
+      p_idempotency_key: idempotencyKey
     });
     setNotice(error ? error.message : "Stock received and ledger updated (" + (data?.lines_received ?? lines.length) + " lines).");
-    if (!error) setReceipts(old => { const next = { ...old }; order.purchase_order_lines.forEach(line => delete next[line.id]); return next; });
+    if (!error) {
+      setReceipts(old => { const next = { ...old }; order.purchase_order_lines.forEach(line => delete next[line.id]); return next; });
+      setReceiptKeys(old => { const next = { ...old }; delete next[requestFingerprint]; return next; });
+    }
     await load(); setBusy(false);
   }
 
