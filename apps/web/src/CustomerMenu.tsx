@@ -1,7 +1,7 @@
 import { useEffect,useMemo,useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "./lib/supabase";
-import { Minus,Plus,ShoppingBag,Clock,CheckCircle2,Utensils } from "lucide-react";
+import { Minus,Plus,ShoppingBag,CheckCircle2,Utensils } from "lucide-react";
 
 type Restaurant={id:string;name:string;slug:string;description:string;currency_code:string;currency:string;logo_url:string|null};
 type Item={id:string;name:string;description:string;price:number;category:string;image_url:string;category_id:string|null;prep_time_minutes:number|null};
@@ -19,7 +19,7 @@ export default function CustomerMenu({slug}:{slug:string}) {
  const currency=restaurant?.currency_code??"NPR";
  const total=useMemo(()=>Object.values(cart).reduce((s,l)=>s+Number(l.item.price)*l.quantity,0),[cart]);
  useEffect(()=>{let live=true;(async()=>{if(!supabase)return;const {data,error}=await supabase.from("restaurants").select("id,name,slug,description,currency_code,currency,logo_url").eq("slug",slug).eq("is_published",true).single();if(error){if(live)setMessage("This restaurant menu is unavailable.");return;}const {data:rows,error:itemsError}=await supabase.from("items").select("id,name,description,price,category,image_url,category_id,prep_time_minutes").eq("restaurant_id",data.id).eq("available",true).eq("is_active",true).order("sort_order");if(live){setRestaurant(data);setItems(rows??[]);if(itemsError)setMessage(itemsError.message);}})();return()=>{live=false}},[slug]);
- useEffect(()=>{if(!status?.tracking_token||!supabase)return;const refresh=async()=>{const {data}=await supabase.rpc("get_public_order_status",{p_tracking_token:status.tracking_token});if(data?.[0])setStatus(old=>old?{...old,order_status:data[0].order_status}:old)};const timer=window.setInterval(refresh,5000);return()=>window.clearInterval(timer)},[status?.tracking_token]);
+ useEffect(()=>{const client=supabase;if(!status?.tracking_token||!client)return;const refresh=async()=>{const {data}=await client.rpc("get_public_order_status",{p_tracking_token:status.tracking_token});if(data?.[0])setStatus(old=>old?{...old,order_status:data[0].order_status}:old)};const timer=window.setInterval(refresh,5000);return()=>window.clearInterval(timer)},[status?.tracking_token]);
  function add(item:Item){setCart(old=>({...old,[item.id]:{item,quantity:(old[item.id]?.quantity??0)+1}}))}
  function change(id:string,delta:number){setCart(old=>{const line=old[id];if(!line)return old;const quantity=line.quantity+delta;if(quantity<=0){const next={...old};delete next[id];return next;}return {...old,[id]:{...line,quantity}}})}
  async function placeOrder(e:FormEvent){e.preventDefault();if(!supabase||!restaurant)return;if(!Object.keys(cart).length){setMessage("Add at least one item.");return;}if(orderType==="dine_in"&&!tableToken){setMessage("Scan the table QR code or choose takeaway.");return;}setBusy(true);setMessage("");const key=crypto.randomUUID();const {data,error}=await supabase.rpc("create_public_order",{p_restaurant_slug:slug,p_lines:Object.values(cart).map(l=>({id:l.item.id,q:l.quantity})),p_order_type:orderType,p_table_token:tableToken,p_customer_name:name,p_customer_phone:phone,p_note:note,p_idempotency_key:key});if(error)setMessage(error.message);else if(data?.[0]){setStatus(data[0]);setCart({});setMessage("Your order has been sent to the restaurant.");}setBusy(false)}
