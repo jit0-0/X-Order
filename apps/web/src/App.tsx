@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowUpRight, ChefHat, Check, ChevronDown, CircleAlert, CreditCard, Globe2, LayoutDashboard, LoaderCircle, LogOut, QrCode, ShieldCheck, Store, UtensilsCrossed } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, CircleAlert, CreditCard, Globe2, LoaderCircle, LogOut, ShieldCheck, Store, UtensilsCrossed } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import "./styles.css";
 
