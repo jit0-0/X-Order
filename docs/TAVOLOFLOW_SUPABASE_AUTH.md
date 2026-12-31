@@ -89,3 +89,15 @@ Do not invent a tax rate or claim fiscal/POS compliance. Restaurant tax settings
 ## License
 
 TavoloFlow is AGPL-3.0. Keep its license and notices, identify X-Order modifications, and comply with source-availability obligations when offering the modified network service.
+
+## Role mapping constraint discovered during review
+
+X-Order's current membership roles are owner, manager, staff, and kitchen; statuses include invited, active, and suspended. TavoloFlow currently defines only Owner and Staff. Do not map manager or kitchen to a broad Staff role without changing the backend authorization model.
+
+Before implementation, extend TavoloFlow's server-side role model and policies so:
+- owner receives owner-only administration permissions;
+- manager receives only explicitly approved management permissions, never implicit platform or owner powers;
+- staff receives normal service permissions;
+- kitchen receives kitchen queue and order-progress permissions only.
+
+Every controller/action must be reviewed against these policies. Membership status must be active at request time. The X-Order membership role and status are authoritative; a client-provided role is ignored.
