@@ -33,7 +33,46 @@ The first user registered in a fresh local database becomes the restaurant
 owner. This baseline uses its own local PostgreSQL/Redis containers. It does
 not connect to the production X-Order Supabase project.
 
-To stop the stack:
+### Run the HTTP smoke checks
+
+After the containers have started, open another terminal at the X-Order root:
+
+```bash
+bash scripts/verify-satisfecho.sh
+```
+
+You can pass a different local URL if you changed the port:
+
+```bash
+bash scripts/verify-satisfecho.sh http://localhost:4205
+```
+
+These checks verify that the app, registration page, API docs, API health, and
+database health endpoints respond. They do **not** prove that authentication,
+QR ordering, kitchen updates, tenant isolation, or payment workflows work.
+Those still require the manual end-to-end test below.
+
+### Manual end-to-end test checklist
+
+Use only fictional test restaurant details and local test data.
+
+1. Register a test restaurant and sign in as its owner.
+2. Create a menu category and at least one product with a test price.
+3. Create a table and open or download its QR code.
+4. Open the public menu using the QR link in a private/incognito browser.
+5. Add the product to the cart and submit a test order.
+6. Confirm the order appears in the staff Orders view and Kitchen display.
+7. Change the order status in the kitchen and confirm the customer/staff view updates.
+8. Mark the test order paid using the non-live/manual test path, if available.
+9. Create a second test restaurant and verify it cannot see the first restaurant's menu, tables, or orders.
+10. Check the reports and confirm the test order appears once with the expected total.
+
+Record any failed step and its exact error before changing configuration or code.
+Do not connect live payment credentials or real customer data during this test.
+
+## Stop the stack and reset local test data
+
+To stop the stack while preserving local test data:
 
 ```bash
 cd vendor/satisfecho-pos
