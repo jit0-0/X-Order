@@ -26,9 +26,9 @@ See:
 
 ## Current implementation status
 
-Implemented on `foundation/phase-1`: restaurant onboarding and country/currency setup, menu and table management, customer QR ordering, kitchen and service workflows, team invitations and role controls, multi-country payment-provider configuration foundation, ingredient inventory, recipe costing, supplier directory, stock movement ledger, and the product benchmark. Inventory and recipe screens are connected to Supabase. Purchase-order schema exists; purchase-order receiving and automated recipe consumption remain future work.
+Implemented on `foundation/phase-1`: restaurant onboarding and country/currency setup, menu and table management, customer QR ordering, kitchen and service workflows, team invitations and role controls, multi-country payment-provider configuration foundation, ingredient inventory, recipe costing, supplier directory, stock movement ledger, purchase-order receiving, recipe-based stock consumption, and cashier POS. Cashier billing totals are calculated server-side; manual/split payments are recorded in an idempotent ledger. Manual cashier payment entries do not claim to verify external card or wallet payments.
 
-The latest verified CI run passed TypeScript typecheck, lint and production build after the inventory typing fix. Database stock-ledger behavior was exercised in a rollback-only sandbox transaction. Full browser E2E, payment-provider live callbacks, offline sync, platform admin, production deployment and a complete security remediation pass are not yet complete. Do not treat this branch as production-ready.
+The latest verified CI run passed TypeScript typecheck, lint and production build after the inventory typing fix. Database stock-ledger behavior was exercised in a rollback-only sandbox transaction. Full browser E2E, payment-provider live callbacks, offline sync, platform admin, production deployment and a complete security remediation pass are not yet complete. POS bill calculations and split-payment behavior have been exercised in a rollback-only database transaction; this is not a browser E2E test. Do not treat this branch as production-ready.
 
 ## Local development
 
