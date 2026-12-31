@@ -4,7 +4,7 @@ import { Armchair, ArrowLeftRight, CirclePlus, RefreshCw, Save, Users } from "lu
 
 type DiningTable = { id: string; table_code: string; display_name: string; capacity: number; zone: string; x_position: number; y_position: number; shape: "square" | "round" | "rectangle"; is_active: boolean };
 type ActiveOrder = { id: string; table_no: string; status: string; total: number; created_at: string; customer_name: string };
-const emptyForm = { id: "", table_code: "", display_name: "", capacity: "2", zone: "Main", x_position: "10", y_position: "10", shape: "square" as const };
+const emptyForm: { id: string; table_code: string; display_name: string; capacity: string; zone: string; x_position: string; y_position: string; shape: DiningTable["shape"] } = { id: "", table_code: "", display_name: "", capacity: "2", zone: "Main", x_position: "10", y_position: "10", shape: "square" };
 
 export default function FloorManagement({ restaurantId, currencyCode }: { restaurantId: string; currencyCode: string }) {
  const [tables,setTables]=useState<DiningTable[]>([]);
