@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "foundation/**", "feature/**"]
+    branches: [main, "foundation/**", "feature/**", "demo/**"]
   pull_request:
     branches: [main]
 
@@ -21,3 +21,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm build
+      - name: Check interactive owner demo
+        run: node demo/check-demo.mjs
