@@ -33,6 +33,7 @@ erDiagram
   INGREDIENTS ||--o{ INVENTORY_MOVEMENTS : ledger
   SUPPLIERS ||--o{ PURCHASE_ORDERS : supplies
   PURCHASE_ORDERS ||--o{ PURCHASE_ORDER_LINES : contains
+  PURCHASE_ORDERS ||--o{ PURCHASE_ORDER_RECEIPTS : receives
   INGREDIENTS ||--o{ PURCHASE_ORDER_LINES : ordered
   ORDERS ||--o{ ORDER_INVENTORY_CONSUMPTIONS : consumes
   INGREDIENTS ||--o{ ORDER_INVENTORY_CONSUMPTIONS : deducted
@@ -186,7 +187,7 @@ erDiagram
     numeric quantity_received
     numeric unit_cost
   }
-  ORDER_INVENTORY_CONSUMPTIONS {
+  PURCHASE_ORDER_RECEIPTS {\n    uuid id PK\n    uuid restaurant_id FK\n    uuid purchase_order_id FK\n    text idempotency_key UK\n    jsonb request_payload\n    jsonb response_payload\n  }\n  ORDER_INVENTORY_CONSUMPTIONS {
     uuid id PK
     uuid restaurant_id FK
     uuid order_id FK
@@ -211,8 +212,8 @@ erDiagram
 - Restaurant customer payments and X-Order subscription payments are separate flows, even though both use the provider-neutral transaction ledger. Cashier POS manual payment entries are held in `order_payments`; gateway transactions remain in `payment_transactions`.
 - A provider is globally catalogued by country and currency, then enabled for a restaurant only after merchant onboarding.
 - Provider credentials are held in server-side secrets, not in these client-readable tables.
-- Purchase-order receipts update ingredient stock, weighted average cost, inventory movements and audit logs in one database transaction.
-- Recipe consumption is triggered when an order moves from accepted to preparing; a unique order/recipe-ingredient constraint prevents repeat deductions.
+- Purchase-order creation, sending and receiving use manager-checked database RPCs. Receipt batches are idempotent per restaurant and update ingredient stock, weighted average cost, inventory movements and audit logs in one transaction.
+- Recipe consumption is triggered when an order moves from accepted to preparing; stock is locked and validated before deduction, and a unique order/recipe-ingredient constraint prevents repeat deductions. A shortage aborts the whole status transition.
 - Subscription plan prices are country/currency-specific in the intended design; the current seed schema has one currency per plan and needs a pricing table for true multi-country price books.
 - Cashier POS totals are calculated server-side from current menu prices and restaurant tax/service rates. Split payments are stored as separate idempotent `order_payments` entries; gateway confirmation is not simulated by manual cashier entries.\n- Future normalized entities should include menu_categories, order_items, item_modifier_groups, item_modifiers, restaurant_branches, dining_tables, staff invitations, invoices, refunds, provider_accounts, webhook deliveries, customer profiles and delivery addresses. The current `orders.lines` JSONB structure is retained for compatibility until a versioned migration moves order lines into a relational table.
 
